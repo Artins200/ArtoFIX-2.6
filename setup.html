@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Artofix — Установка</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --ac:#245a83; --acr:36,90,131; --ac2:#39758b;
+  --bg:#f1f4f7; --panel:#f7f9fb; --card:#ffffff;
+  --card-br:#dce3e9; --divider:#e8edf1;
+  --grn:#16a34a; --red:#e5484d; --ylw:#d97706;
+  --tx:#1d2b38; --tx2:#596b7a; --tx3:#8796a2;
+  --btn-soft:#edf2f6; --input-bg:#f8fafb;
+  --font:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --mono:'Cascadia Code',Consolas,'Courier New',monospace;
+}
+
+body {
+  background:
+    radial-gradient(700px 300px at 85% -10%, rgba(var(--acr),.08), transparent 60%),
+    var(--bg);
+  color:var(--tx);
+  font-family:var(--font); font-size:14px;
+  height:100vh; overflow:hidden;
+  display:flex; flex-direction:column;
+  user-select:none;
+  border-radius:18px;
+  box-shadow:0 10px 40px rgba(0,0,0,.15);
+}
+
+/* Titlebar */
+#titlebar {
+  height:42px; background:var(--panel);
+  border-bottom:1px solid var(--divider);
+  display:flex; align-items:center; padding:0 14px;
+  -webkit-app-region:drag; flex-shrink:0;
+  border-top-left-radius:18px; border-top-right-radius:18px;
+}
+#titlebar-title {
+  font-size:12px; font-weight:700; color:var(--tx); letter-spacing:1.2px;
+}
+#titlebar-close {
+  margin-left:auto; -webkit-app-region:no-drag;
+  width:26px; height:26px; border-radius:8px;
+  background:transparent; border:1px solid transparent;
+  color:var(--tx3); cursor:pointer; display:flex;
+  align-items:center; justify-content:center; font-size:12px;
+  transition:.15s;
+}
+#titlebar-close:hover { background:rgba(229,72,77,.08); border-color:rgba(229,72,77,.25); color:var(--red); }
+
+/* Content */
+#content {
+  flex:1; padding:20px 24px 18px;
+  display:flex; flex-direction:column; gap:12px; overflow-y:auto; overflow-x:hidden;
+}
+
+.logo-row {
+  display:flex; align-items:center; gap:12px;
+}
+.logo-icon {
+  width:44px; height:44px; border-radius:13px;
+  background:var(--ac); color:#fff; border:1px solid var(--ac);
+  display:flex; align-items:center; justify-content:center;
+  font-size:22px;
+}
+.logo-text { font-size:18px; font-weight:700; color:var(--tx); letter-spacing:1.6px; }
+.logo-sub  { font-size:11.5px; color:var(--tx3); margin-top:2px; }
+
+/* Cards */
+.setup-card {
+  background:var(--card); border:1px solid var(--card-br);
+  border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:8px;
+  box-shadow:0 2px 8px rgba(0,0,0,.03);
+}
+.setup-card-title {
+  display:flex; align-items:center; gap:8px; font-weight:700; font-size:12.5px; color:var(--tx);
+}
+.setup-card-icon { font-size:15px; }
+
+/* Hardware checker */
+.hw-badge {
+  margin-left:auto; font-size:10px; font-weight:700; padding:2px 8px; border-radius:12px;
+  text-transform:uppercase; letter-spacing:.5px;
+}
+.hw-badge.ok   { background:rgba(22,163,74,.12); color:var(--grn); }
+.hw-badge.warn { background:rgba(217,119,6,.12); color:var(--ylw); }
+.hw-grid {
+  display:grid; grid-template-columns:1fr 1fr; gap:8px;
+}
+.hw-item {
+  background:var(--input-bg); border-radius:10px; padding:7px 10px;
+  border:1px solid var(--divider);
+}
+.hw-label { font-size:10.5px; color:var(--tx3); font-weight:600; margin-bottom:2px; }
+.hw-val   { font-size:12px; font-weight:700; color:var(--tx); font-family:var(--mono); }
+.hw-note  { font-size:10.5px; color:var(--tx2); line-height:1.4; }
+
+/* Permission prompt */
+.perm-desc {
+  font-size:11.5px; color:var(--tx2); line-height:1.5;
+}
+.perm-list {
+  display:flex; flex-direction:column; gap:4px; margin:2px 0;
+}
+.perm-item {
+  display:flex; align-items:center; gap:6px; font-size:11px;
+  background:var(--input-bg); padding:5px 8px; border-radius:8px; border:1px solid var(--divider);
+}
+.perm-item-dot { width:6px; height:6px; border-radius:50%; }
+.perm-item-dot.needed { background:var(--ac); }
+.perm-item-dot.ok { background:var(--grn); }
+
+/* Step label */
+#step-label {
+  font-size:13px; color:var(--tx2); font-weight:600;
+  min-height:18px; transition:.3s;
+}
+
+/* Progress bar */
+.progress-wrap {
+  background:var(--input-bg); border:1px solid var(--divider);
+  border-radius:6px; height:10px; overflow:hidden;
+}
+#progress-bar {
+  height:100%; width:0%; border-radius:6px;
+  background:linear-gradient(90deg, var(--ac), var(--ac2));
+  transition:width .5s cubic-bezier(.4,0,.2,1);
+}
+
+/* Steps list */
+.steps-row {
+  display:flex; gap:0; align-items:center;
+}
+.step-dot {
+  display:flex; flex-direction:column; align-items:center; flex:1;
+  font-size:9.5px; font-weight:600; color:var(--tx3);
+  letter-spacing:.4px; gap:6px;
+}
+.step-dot .dot {
+  width:10px; height:10px; border-radius:50%;
+  border:2px solid var(--card-br);
+  background:transparent; transition:.3s;
+}
+.step-dot.done .dot   { background:var(--grn); border-color:var(--grn); }
+.step-dot.active .dot { background:var(--ac);  border-color:var(--ac);  animation:pulse .9s infinite; }
+@keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.25)} }
+.step-line { flex:1; height:1.5px; background:var(--card-br); margin-bottom:16px; border-radius:1px; }
+.step-dot.done ~ .step-line { background:rgba(var(--grn),.4); }
+
+/* Log box */
+#log-box {
+  flex:1; background:var(--input-bg); border:1px solid var(--divider);
+  border-radius:10px; padding:10px 12px; overflow-y:auto;
+  font-family:var(--mono); font-size:11px; line-height:1.8;
+  min-height:0;
+}
+.log-info { color:var(--tx2); }
+.log-ok   { color:var(--grn); }
+.log-warn { color:var(--ylw); }
+.log-err  { color:var(--red); }
+
+/* Buttons */
+.btn-row { display:flex; gap:10px; flex-shrink:0; }
+.btn {
+  flex:1; padding:11px; border-radius:10px; font-size:12px;
+  font-family:var(--font); font-weight:700;
+  letter-spacing:.5px; cursor:pointer; transition:.18s;
+  border:1px solid transparent; text-transform:uppercase; color:var(--tx);
+}
+.btn-primary {
+  background:var(--ac); color:#fff;
+  box-shadow:0 1px 2px rgba(var(--acr),.3);
+}
+.btn-primary:hover { filter:brightness(1.08); box-shadow:0 4px 16px rgba(var(--acr),.32); transform:translateY(-1px); }
+.btn-secondary {
+  background:var(--btn-soft); border-color:var(--card-br); color:var(--tx2);
+}
+.btn-secondary:hover { background:var(--row-hover,#e3e7f0); color:var(--tx); border-color:var(--tx3); }
+.btn:disabled { opacity:.35; pointer-events:none; }
+
+/* Done state */
+#done-msg {
+  display:none; text-align:center; padding:10px 0;
+  font-size:15px; font-weight:700; color:var(--grn);
+  letter-spacing:1.5px;
+}
+#done-msg.show { display:block; }
+
+/* Error state */
+#error-msg {
+  display:none; padding:10px 14px; border-radius:10px;
+  background:rgba(var(--red),.06); border:1px solid rgba(var(--red),.3);
+  color:var(--red); font-size:12px; font-weight:600;
+}
+#error-msg.show { display:block; }
+
+/* Restart msg */
+#restart-msg {
+  display:none; padding:10px 14px; border-radius:10px;
+  background:#fff8e8; border:1px solid #f0d492;
+  color:#7c5a12; font-size:12px; font-weight:600;
+}
+#restart-msg.show { display:block; }
+
+/* Scrollbar */
+#log-box::-webkit-scrollbar { width:8px; }
+#log-box::-webkit-scrollbar-track { background:transparent; }
+#log-box::-webkit-scrollbar-thumb { background:var(--card-br); border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="titlebar">
+  <div id="titlebar-title">ARTOFIX — ПЕРВЫЙ ЗАПУСК</div>
+  <div id="titlebar-close" data-af-on="click" data-af-action="skip">✕</div>
+</div>
+
+<div id="content">
+
+  <div class="logo-row">
+    <div class="logo-icon" aria-hidden="true"><svg viewBox="0 0 64 64" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M32 5 54 13v18c0 14-8.2 24.3-22 30C18.2 55.3 10 45 10 31V13z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m19 43 9-22h4l-9 22zM33 21h4l9 22h-4zM24 34h9v4h-9zM35 34h8v4h-8zM22 40h10v4H22zM35 40h9v4h-9z"/></svg></div>
+    <div>
+      <div class="logo-text">ARTOFIX <span style="color:var(--ac);font-size:13px">2.6</span></div>
+      <div class="logo-sub">Установка компонентов</div>
+    </div>
+  </div>
+
+  <!-- Аппаратный чекер: ОЗУ и ядра -->
+  <div class="setup-card" id="hw-card">
+    <div class="setup-card-title">
+      <span class="setup-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M2 21h20M8 17l-1 4m9-4 1 4"/></svg></span>
+      <span>Аппаратные ресурсы</span>
+      <span class="hw-badge ok" id="hw-badge">Проверка...</span>
+    </div>
+    <div class="hw-grid">
+      <div class="hw-item">
+        <div class="hw-label">Ядра процессора:</div>
+        <div class="hw-val" id="hw-cores">—</div>
+      </div>
+      <div class="hw-item">
+        <div class="hw-label">Оперативная память:</div>
+        <div class="hw-val" id="hw-ram">—</div>
+      </div>
+    </div>
+    <div class="hw-note" id="hw-note">Определение характеристик системы...</div>
+  </div>
+
+  <!-- Разрешение пользователя на установку компонентов -->
+  <div class="setup-card" id="perm-card" style="display:none">
+    <div class="setup-card-title">
+      <span class="setup-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5c0 5-3.4 8.5-8 10-4.6-1.5-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+      <span>Необходимые компоненты и библиотеки</span>
+    </div>
+    <div class="perm-list" id="perm-list"></div>
+    <div class="perm-desc">
+      Для работы программы требуется скачать Python 3 с официального сайта <b>python.org</b> и установить библиотеки (Selenium, Selenium-Stealth, WebDriver-Manager). Установщик запустится тихо и удалится сразу после завершения.
+    </div>
+    <div class="btn-row" style="margin-top:6px">
+      <button class="btn btn-primary" id="btn-perm-confirm" data-af-on="click" data-af-action="confirmInstall">✓ Разрешить установку</button>
+      <button class="btn btn-secondary" id="btn-perm-skip" data-af-on="click" data-af-action="skipSetup">Пропустить</button>
+    </div>
+  </div>
+
+  <!-- Шаги -->
+  <div class="steps-row">
+    <div class="step-dot active" id="sd-python"><div class="dot"></div>Python</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="sd-pip"><div class="dot"></div>pip</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="sd-selenium"><div class="dot"></div>Selenium</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="sd-chrome"><div class="dot"></div>ChromeDriver</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="sd-edge"><div class="dot"></div>EdgeDriver</div>
+    <div class="step-line"></div>
+    <div class="step-dot" id="sd-done"><div class="dot"></div>Готово</div>
+  </div>
+
+  <!-- Текущий шаг -->
+  <div id="step-label">Подготовка…</div>
+
+  <!-- Прогресс -->
+  <div class="progress-wrap"><div id="progress-bar"></div></div>
+
+  <!-- Лог -->
+  <div id="log-box"><span class="log-info">Запуск установщика...</span></div>
+
+  <!-- Сообщения -->
+  <div id="error-msg"></div>
+  <div id="restart-msg"></div>
+  <div id="done-msg">✓ УСТАНОВКА ЗАВЕРШЕНА</div>
+
+  <!-- Кнопки -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btn-launch" style="display:none" data-af-on="click" data-af-action="launchApp">Запустить Artofix</button>
+    <button class="btn btn-secondary" id="btn-restart" style="display:none" data-af-on="click" data-af-action="restartApp">↺ Перезапустить</button>
+    <button class="btn btn-secondary" id="btn-skip" data-af-on="click" data-af-action="skipSetup">Пропустить</button>
+  </div>
+
+</div>
+
+<script src="setup.js" defer></script>
+</body>
+</html>

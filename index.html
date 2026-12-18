@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ARTOFIX 2.6</title>
+<style>
+
+/* =========================================
+   DESIGN TOKENS — две спокойные монохромные темы
+   ========================================= */
+:root {
+  --ac:   #293532;
+  --acr:  41,53,50;
+  --on-ac:#ffffff;
+  --ac-readable:#293532;
+  --ac2:  #58645f;
+  --ac2r: 88,100,95;
+  --grn:  #16a34a;  --grnr: 22,163,74;
+  --red:  #e5484d;  --redr: 229,72,77;
+  --ylw:  #d97706;  --ylwr: 217,119,6;
+
+  --bg:   #f2f3f0;
+  --panel:#f8f9f6;
+  --card: #ffffff;
+  --card-br: #dce1dc;
+  --divider: #e9ece8;
+
+  --tx:   #222b28;
+  --tx2:  #5b6661;
+  --tx3:  #87908b;
+
+  --btn-soft: #edf0ec;
+  --input-bg: #f8f9f6;
+  --row-hover: rgba(34,43,40,.05);
+  --shell-border: #d6dcd7;
+  --shell-shadow: 0 8px 28px rgba(26,36,31,.12);
+  --active-bg: #e9eeea;
+  --active-border: #d9e0da;
+  --empty-bg: rgba(255,255,255,.68);
+
+  --font: 'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  --mono: 'Cascadia Code',Consolas,'Courier New',monospace;
+  --radius: 12px;
+  --sidebar-w: 224px;
+
+  /* ── ОКНО: форма и «стекло» ──
+     Окно в main.js прозрачное (transparent:true), форму рисует #app:
+     --win-radius — радиус скругления ВСЕГО окна (настраивается ползунком),
+     --win-alpha  — непрозрачность фона окна (ползунок «Прозрачность»),
+     --win-inset  — прозрачная кайма вокруг #app, чтобы скругления и тень
+                     были реально видны на фоне рабочего стола.
+     Значения переопределяются инлайном из app.js (applyWindowStyle). */
+  --bg-rgb: 241,244,247;
+  --win-radius: 12px;
+  --win-alpha: 1;
+  --win-inset: 6px;
+}
+
+/* Тёмный режим — мягкий графит и светлый знак без синего/неонового свечения. */
+body.th-dark {
+  --bg-rgb:32,37,38;
+  --ac:#f0f1ec; --acr:240,241,236;
+  --on-ac:#202526; --ac-readable:#f0f1ec;
+  --ac2:#bdc5bf; --ac2r:189,197,191;
+  --bg:#202526; --panel:#252b2c; --card:#2a3031;
+  --card-br:#3d4645; --divider:#343c3c;
+  --tx:#edf0eb; --tx2:#bac2bc; --tx3:#909b95;
+  --btn-soft:#333b3b; --input-bg:#242a2b;
+  --row-hover:rgba(237,240,235,.055);
+  --shell-border:#3b4443; --shell-shadow:0 8px 32px rgba(0,0,0,.25);
+  --active-bg:#343c3b; --active-border:#454f4d;
+  --empty-bg:rgba(255,255,255,.025);
+}
+
+/* =========================================
+   RESET
+   ========================================= */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  width:100%; height:100%; overflow:hidden;
+  color:var(--tx); font-family:var(--font); font-size:13px;
+}
+/* Фон окна рисует только #app (со скруглениями и прозрачностью),
+   а html/body прозрачные — иначе углы окна были бы залиты сплошным
+   цветом и скругления не было бы видно. */
+html, body { background: transparent; }
+
+/* Развёрнутое окно: без каймы и скруглений (перебивает инлайновые
+   переменные :root, т.к. объявлены на самом body). */
+body.is-max { --win-radius: 0px; --win-inset: 0px; }
+button  { cursor:pointer; font-family:var(--font); color:inherit; }
+input, select, textarea { font-family:var(--mono); user-select:text; cursor:text; color:var(--tx); }
+select  { cursor:pointer; }
+::selection { background:rgba(var(--acr),.22); }
+:focus-visible { outline:2px solid rgba(var(--acr),.55); outline-offset:2px; }
+
+/* =========================================
+   APP SHELL
+   ========================================= */
+#app {
+  position:relative; z-index:2;
+  width:calc(100vw - var(--win-inset, 8px) * 2);
+  height:calc(100vh - var(--win-inset, 8px) * 2);
+  margin:var(--win-inset, 8px);
+  /* фон окна: мягкие градиенты + базовый цвет с настраиваемой прозрачностью */
+  background:
+    radial-gradient(1100px 460px at 80% -10%, rgba(var(--acr),.075), transparent 62%),
+    radial-gradient(900px 420px at -12% 110%, rgba(var(--ac2r),.085), transparent 60%),
+    rgba(var(--bg-rgb, 237,240,247), var(--win-alpha, 1));
+  display:flex; flex-direction:column;
+  animation: appBoot .45s cubic-bezier(.22,1,.36,1);
+  /* ВСЁ окно скруглено полностью — радиус задаёт пользователь (ползунок
+     «Скругление углов»), контур подсвечен акцентом, чтобы форма читалась
+     на любом фоне рабочего стола. */
+  border-radius:var(--win-radius, 12px);
+  overflow:hidden;
+  border:1px solid rgba(var(--acr),.38);
+  box-shadow:
+    0 16px 48px rgba(9,12,20,.32),
+    0 3px 12px rgba(9,12,20,.20),
+    inset 0 0 0 1px rgba(255,255,255,.22);
+  transition: background .35s ease, border-radius .18s ease;
+}
+
+/* ── ФОН-КАРТИНКА (опциональный слой поверх базового цвета, но под контентом) ──
+   Прозрачность окна (--win-alpha) управляет и цветом, и картинкой — функция
+   прозрачности не ломается при включении картинки. */
+#bg-image-layer {
+  position:absolute;
+  inset:0;
+  z-index:0;
+  border-radius:inherit;
+  background-size:cover;
+  background-position:center;
+  background-repeat:no-repeat;
+  pointer-events:none;
+  opacity:var(--win-alpha, 1);
+  display:none;
+  transition:opacity .25s ease;
+}
+#app.has-bg-image #bg-image-layer {
+  display:block;
+}
+/* Контент поверх фонового слоя */
+#titlebar, #main-layout, #toasts {
+  position:relative;
+  z-index:1;
+}
+#app.has-bg-image {
+  /* Когда картинка включена — базовый цвет делаем полупрозрачным,
+     чтобы картинка просвечивала, но читаемость сохранялась за счёт
+     оверлея в #bg-image-layer (linear-gradient с bg-rgb). */
+  background:
+    radial-gradient(1100px 460px at 80% -10%, rgba(var(--acr),.09), transparent 62%),
+    radial-gradient(900px 420px at -12% 110%, rgba(var(--ac2r),.10), transparent 60%),
+    rgba(var(--bg-rgb, 241,244,247), calc(var(--win-alpha, 1) * 0.45));
+}
+@keyframes appBoot {
+  from { opacity:0; transform:translateY(10px) scale(.99); }
+  to   { opacity:1; transform:translateY(0)    scale(1);   }
+}
+body.is-max #app { border-color:transparent; box-shadow:none; }
+
+/* =========================================
+   TITLEBAR
+   ========================================= */
+#titlebar {
+  height:48px; flex-shrink:0;
+  background:var(--panel);
+  border-bottom:1px solid var(--divider);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 14px 0 18px; -webkit-app-region:drag;
+  position:relative; z-index:10;
+  /* верх окна скруглён вместе со всем #app */
+  border-top-left-radius:var(--win-radius, 12px);
+  border-top-right-radius:var(--win-radius, 12px);
+}
+
+#logo {
+  display:flex; align-items:center; gap:10px; -webkit-app-region:no-drag;
+  font-weight:700; font-size:13px; letter-spacing:1.6px; cursor:default; user-select:none;
+}
+#logo-box {
+  width:30px; height:30px; border-radius:9px;
+  background:linear-gradient(135deg, rgba(var(--acr),.16), rgba(var(--ac2r),.16));
+  border:1px solid rgba(var(--acr),.25);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden;
+}
+#logo-box img { display:block; }
+.logo-accent {
+  font-size:10px; font-weight:700; letter-spacing:.5px;
+  padding:3px 8px; border-radius:20px; margin-left:2px;
+  background:rgba(var(--acr),.1); color:var(--ac-readable);
+}
+
+#winbtns { -webkit-app-region:no-drag; display:flex; gap:4px; align-items:center; }
+.winbtn {
+  width:28px; height:28px; border-radius:8px;
+  background:transparent; border:1px solid transparent;
+  color:var(--tx3); font-size:12px;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .16s; cursor:pointer;
+}
+.winbtn:hover { background:var(--btn-soft); color:var(--tx); }
+#winbtn-close:hover {
+  background:rgba(var(--redr),.1); border-color:rgba(var(--redr),.25); color:var(--red);
+}
+
+/* =========================================
+   LAYOUT
+   ========================================= */
+#main-layout { display:flex; flex:1; overflow:hidden; }
+
+/* =========================================
+   SIDEBAR
+   ========================================= */
+#sidebar {
+  width:var(--sidebar-w); flex-shrink:0;
+  background:var(--panel);
+  border-right:1px solid var(--divider);
+  display:flex; flex-direction:column;
+  padding:14px 12px 12px; gap:2px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  min-height:0;
+}
+#sidebar::-webkit-scrollbar { width:6px; }
+#sidebar::-webkit-scrollbar-track { background:transparent; }
+#sidebar::-webkit-scrollbar-thumb { background:var(--card-br); border-radius:4px; }
+#sidebar::-webkit-scrollbar-thumb:hover { background:var(--tx3); }
+
+.nav-sep {
+  font-size:9.5px; letter-spacing:1.8px; color:var(--tx3);
+  padding:12px 10px 6px; text-transform:uppercase; font-weight:700;
+}
+
+.nav-btn {
+  padding:9px 12px; border-radius:10px; background:transparent;
+  color:var(--tx2); border:1px solid transparent;
+  font-weight:600; font-size:12.5px; text-align:left;
+  display:flex; align-items:center; gap:10px;
+  transition:all .16s; width:100%;
+}
+.nav-btn .nav-icon { font-size:14px; flex-shrink:0; opacity:.9; transition:transform .2s; }
+.nav-btn:hover { background:var(--row-hover); color:var(--tx); }
+.nav-btn:hover .nav-icon { transform:scale(1.1); }
+.nav-btn.is-active {
+  background:linear-gradient(135deg, rgba(var(--acr),.13), rgba(var(--ac2r),.13));
+  color:var(--ac-readable); border-color:rgba(var(--acr),.18);
+}
+.nav-btn.is-active .nav-icon { opacity:1; }
+
+/* =========================================
+   STATUS BOX (sidebar bottom)
+   ========================================= */
+#status-box {
+  margin-top:auto; padding:13px;
+  background:var(--card); border-radius:14px;
+  border:1px solid var(--card-br);
+  box-shadow:0 1px 2px rgba(20,24,44,.04);
+  flex-shrink:0;
+  position:sticky;
+  bottom:0;
+  z-index:3;
+}
+.status-row { display:flex; align-items:center; gap:9px; margin-bottom:11px; }
+
+#zapret-dot {
+  width:10px; height:10px; border-radius:50%;
+  background:#c7cdd9; flex-shrink:0; transition:all .4s;
+}
+#zapret-dot.is-on {
+  background:var(--grn);
+  animation:dotPulse 2.2s ease-in-out infinite;
+}
+@keyframes dotPulse {
+  0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(var(--grnr),.35); }
+  50%     { transform:scale(1.15); box-shadow:0 0 0 5px rgba(var(--grnr),0); }
+}
+
+#zapret-label {
+  font-size:9.5px; letter-spacing:2px; color:var(--tx3); font-weight:700; transition:.3s;
+}
+#zapret-label.is-on { color:var(--grn); }
+
+.status-btn {
+  display:block; width:100%; padding:10px; border:none; border-radius:10px;
+  font-size:10.5px; letter-spacing:.8px; font-weight:700; text-transform:uppercase;
+  font-family:var(--font); margin-bottom:6px; transition:all .18s; cursor:pointer;
+}
+.status-btn:last-child { margin-bottom:0; }
+
+.sb-start {
+  background-color:var(--ac);
+  background-image:linear-gradient(135deg,var(--ac),var(--ac2));
+  background-size:160% 160%; background-position:0% 50%;
+  color:var(--on-ac);
+  box-shadow:0 1px 2px rgba(var(--acr),.3);
+}
+.sb-start:hover { background-position:100% 50%; filter:brightness(1.08); box-shadow:0 4px 14px rgba(var(--acr),.3), 0 2px 8px rgba(var(--ac2r),.22); transform:translateY(-1px); }
+.sb-start:active { transform:none; }
+
+.sb-stop {
+  background:transparent; color:var(--red);
+  border:1px solid rgba(var(--redr),.32);
+}
+.sb-stop:hover { background:rgba(var(--redr),.07); border-color:rgba(var(--redr),.5); }
+
+/* =========================================
+   CONTENT AREA
+   ========================================= */
+#content-area {
+  flex:1; padding:26px 30px; overflow-y:auto; scroll-behavior:smooth;
+}
+#content-area::-webkit-scrollbar { width:10px; }
+#content-area::-webkit-scrollbar-track { background:transparent; }
+#content-area::-webkit-scrollbar-thumb { background:var(--card-br); border-radius:6px; border:3px solid var(--bg); }
+#content-area::-webkit-scrollbar-thumb:hover { background:var(--tx3); }
+
+.tab-page { animation:tabIn .3s cubic-bezier(.22,1,.36,1) both; }
+@keyframes tabIn {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* =========================================
+   TYPOGRAPHY
+   ========================================= */
+.page-title {
+  font-size:17px; font-weight:700; letter-spacing:.2px; color:var(--tx);
+  margin-bottom:22px; display:flex; align-items:center; gap:11px;
+}
+.page-title .page-title-accent { font-size:17px; }
+.page-title-line {
+  flex:1; height:1px; background:var(--divider);
+}
+
+.section-title {
+  font-size:11px; letter-spacing:.6px; color:var(--tx2); text-transform:uppercase;
+  font-weight:700; margin-bottom:13px; display:flex; align-items:center; gap:8px;
+}
+.section-title::before {
+  content:''; width:8px; height:8px; border-radius:50%;
+  background:linear-gradient(135deg, var(--ac), var(--ac2)); flex-shrink:0;
+}
+
+.field-label {
+  font-size:11px; color:var(--tx2); font-weight:600;
+  display:block; margin-bottom:6px;
+}
+
+/* =========================================
+   GRIDS
+   ========================================= */
+.grid-auto { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+.grid-2    { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.grid-3    { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+
+/* =========================================
+   CARDS
+   ========================================= */
+.af-card {
+  background:var(--card); border:1px solid var(--card-br);
+  border-radius:var(--radius); padding:18px;
+  box-shadow:0 1px 2px rgba(20,24,44,.04);
+  transition:border-color .22s, transform .22s, box-shadow .22s;
+}
+.af-card:hover {
+  border-color:rgba(var(--acr),.35);
+  transform:translateY(-2px);
+  box-shadow:0 10px 28px rgba(20,24,44,.08);
+}
+
+/* =========================================
+   BUTTONS
+   ========================================= */
+.btn {
+  display:inline-block; padding:9px 16px; border:none; border-radius:12px;
+  font-size:11.5px; font-weight:700; letter-spacing:.4px;
+  font-family:var(--font); transition:all .18s; cursor:pointer;
+  border:1px solid transparent;
+}
+.btn:disabled { opacity:.45; pointer-events:none; }
+
+.btn-primary {
+  background-color:var(--ac);
+  background-image:linear-gradient(135deg,var(--ac),var(--ac2));
+  background-size:160% 160%; background-position:0% 50%;
+  color:var(--on-ac);
+  box-shadow:0 1px 2px rgba(var(--acr),.3);
+}
+.btn-primary:hover {
+  background-position:100% 50%;
+  filter:brightness(1.08);
+  box-shadow:0 4px 16px rgba(var(--acr),.32), 0 2px 8px rgba(var(--ac2r),.22);
+  transform:translateY(-1px);
+}
+.btn-primary:active { transform:none; box-shadow:0 1px 2px rgba(var(--acr),.3); }
+
+.btn-secondary {
+  background:var(--btn-soft); color:var(--tx);
+  border-color:var(--card-br);
+}
+.btn-secondary:hover {
+  background:var(--row-hover); border-color:var(--tx3);
+  transform:translateY(-1px);
+}
+
+.btn-danger {
+  background:rgba(var(--redr),.07); color:var(--red);
+  border-color:rgba(var(--redr),.3);
+}
+.btn-danger:hover { background:rgba(var(--redr),.14); border-color:rgba(var(--redr),.5); transform:translateY(-1px); }
+
+.btn-glow {
+  background-color:var(--btn-soft);
+  background-image:linear-gradient(135deg,rgba(var(--acr),.10),rgba(var(--ac2r),.20));
+  color:var(--tx);
+  border-color:rgba(var(--acr),.38);
+}
+.btn-glow:hover {
+  background-color:var(--row-hover);
+  background-image:linear-gradient(135deg,rgba(var(--acr),.18),rgba(var(--ac2r),.30));
+  border-color:rgba(var(--acr),.6); transform:translateY(-1px);
+}
+
+.btn-full { width:100%; display:block; text-align:center; margin-bottom:8px; }
+.btn-full:last-child { margin-bottom:0; }
+
+/* =========================================
+   INPUTS
+   ========================================= */
+.af-input {
+  width:100%; padding:10px 12px; border-radius:12px;
+  border:1px solid var(--card-br);
+  background:var(--input-bg); color:var(--tx); font-size:12.5px;
+  outline:none; transition:all .18s;
+  display:block; margin-bottom:9px;
+}
+.af-input:focus {
+  border-color:var(--ac);
+  background:var(--card);
+  box-shadow:0 0 0 3px rgba(var(--acr),.14);
+}
+.af-input::placeholder { color:var(--tx3); }
+select.af-input { cursor:pointer; }
+select.af-input option { background:var(--card); color:var(--tx); }
+
+/* =========================================
+   DATA ROWS
+   ========================================= */
+.data-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:9px 0; border-bottom:1px solid var(--divider);
+}
+.data-row:last-child { border-bottom:none; }
+.data-label { color:var(--tx2); font-size:11.5px; font-weight:600; }
+.data-value { color:var(--tx); font-weight:700; font-size:12px; }
+
+/* =========================================
+   LIBRARY TOOLBAR / TRANSFER
+   ========================================= */
+.library-toolbar {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin-bottom:10px;
+}
+.library-search { position:relative; flex:1; min-width:240px; }
+.library-search > .ui-icon {
+  position:absolute; left:12px; top:50%; transform:translateY(-50%);
+  width:17px; height:17px; color:var(--tx3); pointer-events:none;
+}
+.library-search .af-input {
+  margin-bottom:0; padding-left:38px; padding-right:34px;
+}
+.library-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.library-actions .btn {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  margin:0; white-space:nowrap;
+}
+.library-actions .ui-icon { width:15px; height:15px; flex-shrink:0; }
+.library-status {
+  min-height:16px; margin:0 2px 10px; color:var(--tx3);
+  font-size:10.5px; font-family:var(--mono);
+}
+.transfer-hint {
+  color:var(--tx3); font-size:10px; line-height:1.5;
+  margin:-2px 2px 10px;
+}
+.list-title-row {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:10px; flex-wrap:wrap;
+}
+.list-title-row .section-title { margin-bottom:10px; }
+.list-title-row .library-actions { margin-bottom:10px; }
+.list-title-row .btn { padding:7px 11px; font-size:10.5px; }
+
+/* =========================================
+   PROFILE CARDS
+   ========================================= */
+.profile-card {
+  background:var(--card); border:1px solid var(--card-br);
+  border-radius:16px; padding:14px;
+  display:flex; align-items:center; gap:13px;
+  box-shadow:0 1px 2px rgba(20,24,44,.04);
+  transition:all .2s; cursor:pointer;
+}
+.profile-card:hover {
+  border-color:rgba(var(--acr),.4);
+  transform:translateY(-2px);
+  box-shadow:0 10px 24px rgba(20,24,44,.08);
+}
+
+.profile-ava {
+  width:44px; height:44px; border-radius:14px; flex-shrink:0;
+  background:rgba(var(--acr),.09);
+  border:1px solid rgba(var(--acr),.18);
+  display:flex; align-items:center; justify-content:center;
+  font-size:20px; transition:transform .2s;
+}
+.profile-card:hover .profile-ava { transform:scale(1.05); }
+.profile-name { font-size:13.5px; font-weight:700; margin-bottom:2px; color:var(--tx); }
+.profile-note {
+  font-size:10.5px; color:var(--tx2); margin-top:3px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.profile-meta { font-size:10.5px; color:var(--tx3); font-family:var(--mono); }
+.profile-country-badge {
+  display:inline-flex; align-items:center; gap:4px;
+  font-size:10px; font-weight:600; padding:3px 8px; border-radius:8px;
+  background:rgba(var(--acr),.08); color:var(--ac-readable); border:1px solid rgba(var(--acr),.18);
+  margin-top:4px; cursor:pointer; width:fit-content; transition:.15s;
+}
+.profile-country-badge:hover {
+  background:rgba(var(--acr),.18); border-color:rgba(var(--acr),.35); transform:translateY(-1px);
+}
+.profile-del {
+  margin-left:auto; width:28px; height:28px; border-radius:8px; flex-shrink:0;
+  background:transparent; border:1px solid transparent;
+  color:var(--tx3); font-size:13px;
+  display:flex; align-items:center; justify-content:center; transition:.16s; cursor:pointer;
+}
+.profile-del:hover { background:rgba(var(--redr),.1); border-color:rgba(var(--redr),.25); color:var(--red); }
+
+.profile-add {
+  border:1.5px dashed var(--card-br); border-radius:16px;
+  padding:20px; display:flex; align-items:center; justify-content:center;
+  gap:10px; color:var(--tx3); font-size:11.5px; font-weight:600;
+  transition:all .2s; cursor:pointer; min-height:72px;
+  flex-direction:column; background:transparent;
+}
+.profile-add:hover {
+  border-color:rgba(var(--acr),.55); color:var(--ac-readable);
+  background:rgba(var(--acr),.04); transform:translateY(-2px);
+}
+
+/* Theme control */
+.theme-control { position:relative; }
+.theme-trigger {
+  width:100%; min-height:58px; display:flex; align-items:center; gap:12px;
+  padding:11px 13px; border:1px solid var(--card-br); border-radius:10px;
+  background:var(--card); color:var(--tx); text-align:left;
+  transition:background-color .2s,border-color .2s;
+}
+.theme-trigger:hover { border-color:var(--tx3); }
+.theme-trigger-label { display:flex; flex:1; flex-direction:column; gap:3px; }
+.theme-trigger-label strong { font-size:12px; font-weight:650; }
+.theme-trigger-label small { color:var(--tx3); font-size:10px; }
+.theme-chevron { width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg) translateY(-2px);transition:transform .2s; }
+.theme-trigger[aria-expanded="true"] .theme-chevron { transform:rotate(225deg) translate(-1px,-1px); }
+.theme-panel { display:none; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+.theme-panel.is-open { display:grid; animation:theme-panel-in .2s ease-out; }
+.theme-choice {
+  display:flex; align-items:center; gap:9px; min-height:48px; padding:9px 10px;
+  color:var(--tx2); border:1px solid var(--card-br); border-radius:9px;
+  background:var(--panel); text-align:left; transition:background-color .2s,border-color .2s,color .2s;
+}
+.theme-choice:hover,.theme-choice.is-active { color:var(--tx); border-color:var(--ac); }
+.theme-choice.is-active { box-shadow:0 0 0 2px rgba(var(--acr),.08); }
+.theme-swatch { width:24px;height:24px;display:grid;place-items:center;border-radius:7px;border:1px solid var(--card-br); }
+.theme-swatch-light { color:#293532;background:#f2f3f0; }
+.theme-swatch-dark { color:#edf0eb;background:#252b2c;border-color:#454e4d; }
+.theme-choice-text { flex:1; font-size:11px; font-weight:600; }
+.theme-choice .ui-icon { width:15px;height:15px; }
+.theme-choice > .ui-icon:last-child { opacity:0; }
+.theme-choice.is-active > .ui-icon:last-child { opacity:1; }
+@keyframes theme-panel-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:translateY(0); } }
+
+/* =========================================
+   RANGE SLIDER
+   ========================================= */
+.range-row { display:flex; align-items:center; gap:10px; margin:6px 0 13px; }
+.range-row label { font-size:11px; color:var(--tx2); font-weight:600; min-width:90px; }
+.range-row input[type=range] {
+  flex:1; -webkit-appearance:none; height:5px; border-radius:4px;
+  background:var(--card-br); outline:none; cursor:pointer;
+}
+.range-row input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+  background:var(--ac); border:2.5px solid var(--card);
+  box-shadow:0 1px 4px rgba(20,24,44,.25); cursor:pointer;
+  transition:transform .15s;
+}
+.range-row input[type=range]::-webkit-slider-thumb:hover { transform:scale(1.15); }
+.range-val { font-size:11px; color:var(--ac-readable); font-weight:700; min-width:36px; text-align:right; font-family:var(--mono); }
+
+/* =========================================
+   COLOR ROW
+   ========================================= */
+.color-row {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:9px 0; border-bottom:1px solid var(--divider);
+}
+.color-row label { font-size:11.5px; color:var(--tx2); font-weight:600; }
+.color-row input[type=color] {
+  width:44px; height:30px; border:1.5px solid var(--card-br);
+  border-radius:9px; background:var(--card); padding:2px; cursor:pointer; transition:.16s;
+}
+.color-row input[type=color]:hover { border-color:var(--ac); transform:scale(1.04); }
+
+/* =========================================
+   TOASTS
+   ========================================= */
+#toasts {
+  /* absolute внутри #app: тосты не вылетают за скруглённую форму окна
+     (fixed игнорировал бы overflow:hidden и border-radius у #app) */
+  position:absolute; bottom:18px; right:18px;
+  display:flex; flex-direction:column-reverse; gap:8px;
+  z-index:8000; pointer-events:none;
+}
+.toast {
+  background:var(--card); border:1px solid var(--card-br);
+  border-left:3px solid var(--ac); padding:12px 16px; border-radius:11px;
+  color:var(--tx); font-size:12px; font-weight:600; font-family:var(--font);
+  box-shadow:0 12px 32px rgba(20,24,44,.18);
+  animation:toastIn .3s cubic-bezier(.22,1,.36,1);
+  max-width:420px;
+}
+.toast.toast-err { border-left-color:var(--red); }
+.toast.toast-ok  { border-left-color:var(--grn); }
+@keyframes toastIn {
+  from { opacity:0; transform:translateX(36px) scale(.96); }
+  to   { opacity:1; transform:translateX(0)    scale(1);  }
+}
+
+/* =========================================
+   MODAL
+   ========================================= */
+#modal-overlay {
+  position:fixed;
+  /* повторяет форму окна: затемнение не вылезает за скругления */
+  inset:var(--win-inset, 8px);
+  border-radius:var(--win-radius, 12px);
+  overflow:hidden;
+  z-index:8888;
+  background:rgba(13,19,32,.45);
+  -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px);
+  display:none; align-items:center; justify-content:center;
+}
+#modal-overlay.is-open { display:flex; }
+.modal-box {
+  background:var(--card); border:1px solid var(--card-br);
+  border-radius:22px; padding:24px; width:460px; max-width:92vw;
+  box-shadow:0 30px 80px rgba(13,19,32,.4);
+  animation:modalIn .24s cubic-bezier(.22,1,.36,1);
+}
+@keyframes modalIn {
+  from { opacity:0; transform:scale(.94) translateY(10px); }
+  to   { opacity:1; transform:scale(1)   translateY(0); }
+}
+.modal-title {
+  font-size:14.5px; font-weight:700; color:var(--tx);
+  margin-bottom:18px; display:flex; align-items:center; gap:9px;
+}
+.modal-close {
+  margin-left:auto; width:26px; height:26px; border-radius:8px; cursor:pointer;
+  background:var(--btn-soft); border:1px solid var(--card-br);
+  color:var(--tx3); display:flex; align-items:center; justify-content:center;
+  font-size:12px; transition:.16s;
+}
+.modal-close:hover { background:rgba(var(--redr),.1); color:var(--red); border-color:rgba(var(--redr),.3); }
+
+/* =========================================
+   BIND CARDS + BADGES
+   ========================================= */
+.bind-item {
+  background:var(--card); border:1px solid var(--card-br);
+  border-radius:13px; padding:13px 15px;
+  display:flex; align-items:center; gap:12px;
+  box-shadow:0 1px 2px rgba(20,24,44,.04);
+  cursor:pointer; transition:all .18s;
+}
+.bind-item:hover {
+  border-color:rgba(var(--acr),.4); transform:translateY(-2px);
+  box-shadow:0 8px 22px rgba(20,24,44,.08);
+}
+.bind-ico { font-size:21px; flex-shrink:0; width:30px; text-align:center; }
+.bind-label { font-size:13px; font-weight:700; color:var(--tx); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.bind-meta { font-size:10px; color:var(--tx3); font-family:var(--mono); margin-top:3px; display:flex; align-items:center; gap:6px; }
+.bind-del {
+  margin-left:auto; width:28px; height:28px; border-radius:8px; flex-shrink:0;
+  background:transparent; border:1px solid transparent;
+  color:var(--tx3); font-size:12px;
+  display:flex; align-items:center; justify-content:center; transition:.16s; cursor:pointer;
+}
+.bind-del:hover { background:rgba(var(--redr),.1); border-color:rgba(var(--redr),.25); color:var(--red); }
+
+.badge {
+  font-size:8.5px; letter-spacing:1.2px; padding:2px 7px; border-radius:5px;
+  font-family:var(--mono); font-weight:700; text-transform:uppercase;
+}
+.badge-bypass { background:rgba(var(--grnr),.12); color:var(--grn); border:1px solid rgba(var(--grnr),.28); }
+.badge-direct { background:var(--btn-soft); color:var(--tx3); border:1px solid var(--card-br); }
+
+.bind-badge { font-size:8.5px; letter-spacing:1.2px; padding:2px 7px; border-radius:5px; font-family:var(--mono); font-weight:700; text-transform:uppercase; }
+.bind-badge.bypass { background:rgba(var(--grnr),.12); color:var(--grn); border:1px solid rgba(var(--grnr),.28); }
+.bind-badge.direct { background:var(--btn-soft); color:var(--tx3); border:1px solid var(--card-br); }
+
+/* =========================================
+   HOME: HERO-КАРТОЧКА ZAPRET + САЙТЫ
+   ========================================= */
+.hero-card {
+  margin-bottom:16px;
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+}
+.hero-left { display:flex; align-items:center; gap:12px; flex:1; min-width:220px; }
+.hero-dot {
+  width:12px; height:12px; border-radius:50%; background:var(--red);
+  flex-shrink:0; transition:all .4s;
+}
+.hero-title { font-size:14.5px; font-weight:700; color:var(--tx); margin-bottom:2px; }
+.hero-state { font-size:10px; letter-spacing:1.5px; font-weight:700; margin-left:6px; }
+.hero-sub { font-size:11px; color:var(--tx3); }
+.hero-btns { display:flex; gap:8px; }
+
+.home-sites { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+.site-card { padding:15px 16px; }
+.site-card-header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.site-icon {
+  width:38px; height:38px; border-radius:11px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:19px;
+}
+.site-name { font-size:13.5px; font-weight:700; color:var(--tx); }
+
+.home-site-card { padding:15px 16px; }
+.home-site-btns { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.home-site-btns button {
+  background:var(--input-bg); border:1px solid var(--card-br);
+  color:var(--tx2); border-radius:8px; padding:7px 8px;
+  font-size:10.5px; font-weight:600; font-family:var(--font); cursor:pointer; transition:all .16s;
+}
+.home-site-btns button:hover {
+  background:rgba(var(--acr),.08); border-color:rgba(var(--acr),.35);
+  color:var(--ac-readable);
+}
+.home-site-btns button:active { transform:scale(.97); }
+
+.home-tools { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+
+/* =========================================
+   GLow DIVIDER (теперь просто тонкая линия)
+   ========================================= */
+.glow-sep { height:1px; margin:18px 0; background:var(--divider); }
+
+/* =========================================
+   TOGGLE SWITCH
+   ========================================= */
+.toggle-sw { position:relative; display:inline-block; width:40px; height:22px; flex-shrink:0; }
+.toggle-sw input { opacity:0; width:0; height:0; }
+.toggle-knob {
+  position:absolute; inset:0; border-radius:22px; cursor:pointer;
+  background:var(--card-br); transition:all .22s;
+}
+.toggle-knob::before {
+  content:''; position:absolute; left:3px; top:50%; transform:translateY(-50%);
+  width:16px; height:16px; border-radius:50%; background:#fff;
+  box-shadow:0 1px 3px rgba(20,24,44,.3); transition:all .22s;
+}
+.toggle-sw input:checked + .toggle-knob { background:var(--ac); }
+.toggle-sw input:checked + .toggle-knob::before { left:calc(100% - 19px); background:var(--on-ac); }
+
+/* =========================================
+   STAGGER ANIMATION HELPERS
+   ========================================= */
+.stagger > * { animation:staggerIn .32s cubic-bezier(.22,1,.36,1) both; }
+.stagger > *:nth-child(1)  { animation-delay:.03s; }
+.stagger > *:nth-child(2)  { animation-delay:.06s; }
+.stagger > *:nth-child(3)  { animation-delay:.09s; }
+.stagger > *:nth-child(4)  { animation-delay:.12s; }
+.stagger > *:nth-child(5)  { animation-delay:.15s; }
+.stagger > *:nth-child(6)  { animation-delay:.18s; }
+@keyframes staggerIn {
+  from { opacity:0; transform:translateY(8px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* =========================================
+   DIAG ROWS
+   ========================================= */
+.diag-row {
+  display:flex; align-items:center; gap:12px;
+  padding:8px 12px; border-radius:9px;
+  background:var(--input-bg); border:1px solid var(--divider);
+  transition:.16s;
+}
+.diag-row:hover { background:var(--row-hover); }
+.diag-icon { font-size:14px; flex-shrink:0; width:20px; text-align:center; }
+.diag-name { flex:1; font-size:11.5px; font-weight:700; color:var(--tx); }
+.diag-ver  { font-size:10.5px; color:var(--tx3); font-family:var(--mono); min-width:90px; text-align:right; }
+.diag-status { font-size:10.5px; font-family:var(--mono); min-width:76px; text-align:right; font-weight:700; }
+.diag-status.ok   { color:var(--grn); }
+.diag-status.warn { color:var(--ylw); }
+.diag-status.err  { color:var(--red); }
+.diag-status.wait { color:var(--ac-readable); }
+.diag-row-placeholder { font-size:11.5px; color:var(--tx3); padding:10px 0; text-align:center; }
+.diag-log-ok   { color:var(--grn); }
+.diag-log-warn { color:var(--ylw); }
+.diag-log-err  { color:var(--red); }
+.diag-log-info { color:var(--tx2); }
+.diag-log-step { color:var(--ac-readable); font-weight:700; }
+
+/* =========================================
+   CHEBURNET
+   ========================================= */
+.cbn-test-row {
+  display:flex; align-items:center; gap:9px; padding:7px 10px;
+  border-radius:9px; background:var(--input-bg);
+  border:1px solid var(--divider); font-size:11px; font-weight:600;
+  transition:all .2s;
+}
+.cbn-dot {
+  width:9px; height:9px; border-radius:50%; flex-shrink:0;
+  background:#c7cdd9; transition:all .4s;
+}
+.cbn-dot.ok   { background:var(--grn); }
+.cbn-dot.err  { background:var(--red); }
+.cbn-dot.wait { background:var(--ylw); animation:dotPulse 1s infinite; }
+
+.cbn-info-box {
+  background:rgba(var(--acr),.05); border:1px solid rgba(var(--acr),.16);
+  border-radius:10px; padding:11px 12px; font-size:10.5px; color:var(--tx2);
+  line-height:1.7; margin-top:4px;
+}
+
+/* =========================================
+   HOSTS LIST (adblock)
+   ========================================= */
+.hosts-list-box {
+  max-height:200px; overflow-y:auto;
+  background:var(--input-bg); border:1px solid var(--divider);
+  border-radius:10px; padding:8px 10px; margin-bottom:14px;
+  font-family:var(--mono); font-size:10.5px;
+}
+.hosts-list-box::-webkit-scrollbar { width:8px; }
+.hosts-list-box::-webkit-scrollbar-thumb { background:var(--card-br); border-radius:4px; }
+.hosts-row { display:flex; align-items:center; justify-content:space-between; padding:3px 6px; border-radius:6px; transition:.14s; }
+.hosts-row:hover { background:var(--row-hover); }
+.hosts-del { cursor:pointer; color:var(--tx3); padding:0 5px; font-size:11px; transition:.14s; }
+.hosts-del:hover { color:var(--red); }
+
+/* =========================================
+   LOG VIEWER
+   ========================================= */
+.log-view {
+  font-family:var(--mono); font-size:10.5px; line-height:1.8;
+  max-height:calc(100vh - 260px); overflow-y:auto; padding:12px 14px;
+}
+.log-view::-webkit-scrollbar { width:8px; }
+.log-view::-webkit-scrollbar-thumb { background:var(--card-br); border-radius:4px; }
+.log-row { display:flex; gap:8px; align-items:baseline; padding:2.5px 0; border-bottom:1px solid var(--divider); }
+.log-time { color:var(--tx3); font-size:9.5px; flex-shrink:0; width:52px; }
+.log-browser { font-size:9.5px; font-weight:700; flex-shrink:0; width:46px; }
+.log-profile { color:var(--ac-readable); font-size:9.5px; flex-shrink:0; width:76px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.log-msg { flex:1; word-break:break-all; color:var(--tx); }
+.log-msg.err { color:var(--red); }
+.log-msg.ok  { color:var(--grn); }
+
+/* =========================================
+   PROGRESS BAR
+   ========================================= */
+.progress-track {
+  background:var(--input-bg); border:1px solid var(--divider);
+  border-radius:6px; height:8px; overflow:hidden;
+}
+.progress-fill {
+  height:100%; width:0%;
+  background:linear-gradient(90deg, var(--ac), var(--ac2));
+  transition:width .4s ease; border-radius:6px;
+}
+
+/* =========================================
+   MONO LOG BOXES (diag / zapret update)
+   ========================================= */
+.mono-box {
+  background:var(--input-bg); border:1px solid var(--divider);
+  border-radius:10px; padding:10px 12px;
+  font-family:var(--mono); font-size:10.5px; line-height:1.85;
+  overflow-y:auto;
+}
+.mono-box::-webkit-scrollbar { width:8px; }
+.mono-box::-webkit-scrollbar-thumb { background:var(--card-br); border-radius:4px; }
+
+/* =========================================
+   TG / SUPPORT CARD
+   ========================================= */
+.tg-card {
+  display:flex; align-items:center; gap:12px; padding:14px 16px;
+  background:rgba(var(--acr),.06); border:1px solid rgba(var(--acr),.2);
+  border-radius:12px; cursor:pointer; transition:.2s; text-decoration:none;
+}
+.tg-card:hover { background:rgba(var(--acr),.12); border-color:rgba(var(--acr),.4); transform:translateY(-2px); }
+.tg-title { font-size:13px; font-weight:700; color:var(--ac-readable); letter-spacing:.6px; }
+.tg-sub { font-size:10.5px; color:var(--tx3); font-family:var(--mono); margin-top:2px; }
+.tg-arrow { margin-left:auto; color:var(--ac-readable); font-size:15px; }
+
+/* =========================================
+   СИСТЕМНЫЕ БАННЕРЫ (нет прав / нет моста API)
+   ========================================= */
+.sys-banner {
+  position:fixed; left:50%; transform:translateX(-50%);
+  top:56px; z-index:9998; max-width:min(760px,92vw);
+  padding:10px 16px; border-radius:10px;
+  background:var(--card); border:1px solid var(--card-br);
+  color:var(--tx); font-size:11px; line-height:1.5; font-weight:600;
+  box-shadow:0 8px 26px rgba(20,24,44,.14); text-align:center;
+}
+
+#api-warn-banner.sys-banner, #api-warn-banner {
+  position:fixed; left:50%; transform:translateX(-50%);
+  top:56px; z-index:9999; max-width:min(760px,92vw);
+  padding:10px 16px; border-radius:10px;
+  background:rgba(var(--redr),.07); border:1px solid rgba(var(--redr),.35);
+  color:var(--red); font-size:11px; line-height:1.5; font-weight:600;
+  box-shadow:0 8px 26px rgba(20,24,44,.18); text-align:center;
+}
+/* ── Спокойные поверхности и общие компоненты ── */
+:root {
+  --bg-rgb:242,243,240;
+  --ac:#293532; --acr:41,53,50;
+  --ac2:#58645f; --ac2r:88,100,95;
+  --radius:12px; --win-radius:12px; --win-inset:6px;
+}
+#app {
+  background:rgba(var(--bg-rgb),var(--win-alpha,1));
+  border:1px solid var(--shell-border);
+  box-shadow:var(--shell-shadow);
+  transition:background-color .72s,border-color .72s,box-shadow .72s;
+}
+#titlebar { background:var(--panel); border-bottom:1px solid var(--card-br); transition:background-color .72s,border-color .72s; }
+#sidebar { background:var(--panel); border-right:1px solid var(--card-br); transition:background-color .72s,border-color .72s; }
+.nav-btn { border-radius:8px; }
+.nav-btn.is-active { background:var(--active-bg); border-color:var(--active-border); color:var(--tx); }
+.af-card { border-radius:12px; box-shadow:0 1px 3px rgba(20,30,26,.045); transition:background-color .72s,color .72s,border-color .72s,box-shadow .72s; }
+.af-card:hover { box-shadow:0 3px 10px rgba(20,30,26,.08); }
+.btn, .af-input { border-radius:8px; }
+.page-title { font-size:18px; font-weight:650; letter-spacing:0; }
+.page-title-line { background:var(--divider); }
+.section-title { color:var(--tx2); letter-spacing:.3px; }
+.profile-card, .bind-item { border-radius:10px; }
+.ui-icon { width:18px; height:18px; flex:none; display:inline-block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.nav-icon { width:19px; height:19px; display:inline-flex; align-items:center; justify-content:center; color:var(--tx2); }
+.page-title-accent { width:27px; height:27px; display:inline-flex; align-items:center; justify-content:center; color:var(--tx); background:var(--active-bg); border-radius:7px; }
+.nav-btn:hover .nav-icon { transform:none; }
+.empty-state { grid-column:1/-1; min-height:190px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; padding:22px; border:1px dashed var(--card-br); border-radius:12px; background:var(--empty-bg); color:var(--tx2); text-align:center; }
+.empty-state .ui-illustration { width:128px; height:88px; color:var(--tx2); }
+.empty-state-title { color:var(--tx); font-size:13px; font-weight:650; }
+.empty-state-copy { max-width:320px; font-size:11px; line-height:1.6; }
+.profile-add .ui-icon { color:var(--ac-readable); }
+.bind-ico .ui-icon { width:22px; height:22px; }
+#logo-box { background:var(--card); border-color:var(--card-br); transition:background-color .72s,border-color .72s; }
+.brand-mark { width:23px;height:23px;color:var(--tx);display:block;transition:color .72s; }
+.brand-shield { fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round; }
+.brand-tiles { fill:currentColor; }
+
+/* Информация: знак собирается из отдельных геометрических блоков. */
+.about-hero { min-height:190px; margin-bottom:14px; display:grid; grid-template-columns:190px 1fr; align-items:center; overflow:hidden; background:linear-gradient(110deg,var(--card),var(--panel)); }
+.about-assembly { display:grid;place-items:center;min-height:184px;border-right:1px solid var(--divider); }
+.assembly-mark { width:126px;height:126px;overflow:visible; }
+.assembly-shield { fill:none;stroke:var(--tx3);stroke-width:1.1;opacity:.72; }
+.assembly-piece { fill:var(--tx); transform-box:fill-box;transform-origin:center;animation:assemble-piece 6.8s cubic-bezier(.2,.72,.2,1) infinite; }
+.piece-a1 { --from-x:-19px;--from-y:-18px;--from-rotate:-13deg;animation-delay:0s; }
+.piece-a2 { --from-x:20px;--from-y:-16px;--from-rotate:14deg;animation-delay:.08s; }
+.piece-a3 { --from-x:-22px;--from-y:2px;--from-rotate:-8deg;animation-delay:.16s; }
+.piece-a4 { --from-x:20px;--from-y:4px;--from-rotate:9deg;animation-delay:.24s; }
+.piece-a5 { --from-x:-17px;--from-y:18px;--from-rotate:-7deg;animation-delay:.32s; }
+.piece-a6 { --from-x:18px;--from-y:17px;--from-rotate:8deg;animation-delay:.4s; }
+@keyframes assemble-piece {
+  0%, 5% { opacity:0;transform:translate(var(--from-x),var(--from-y)) rotate(var(--from-rotate)) scale(.78); }
+  25% { opacity:1;transform:translate(0,0) rotate(0) scale(1); }
+  33%, 87% { opacity:1;transform:translate(0,0) rotate(0) scale(1); }
+  100% { opacity:0;transform:translate(var(--from-x),var(--from-y)) rotate(var(--from-rotate)) scale(.78); }
+}
+.about-hero-copy { padding:28px 34px; }
+.about-kicker { color:var(--tx2);font-size:10px;font-weight:700;letter-spacing:1.8px; }
+.about-kicker span { margin-left:7px;color:var(--tx3);font-weight:500;letter-spacing:.4px; }
+.about-hero-copy h2 { margin-top:12px;color:var(--tx);font-size:23px;line-height:1.2;font-weight:650;letter-spacing:-.3px; }
+.about-meta { display:flex;align-items:center;gap:9px;margin-top:15px;color:var(--tx3);font-size:11px; }
+.about-meta i { width:3px;height:3px;border-radius:50%;background:var(--tx3); }
+.about-message { color:var(--tx2);font-size:12px;line-height:1.8; }
+body.theme-changing::after { content:"";position:fixed;inset:0;z-index:9997;pointer-events:none;background:linear-gradient(112deg,transparent 8%,rgba(var(--acr),.07) 48%,transparent 82%);transform:translateX(-110%);animation:theme-wash .82s cubic-bezier(.2,.65,.2,1) forwards; }
+@keyframes theme-wash { to { transform:translateX(110%); } }
+body.theme-changing #sidebar,body.theme-changing .nav-btn,body.theme-changing .page-title-accent,body.theme-changing .btn,body.theme-changing input,body.theme-changing select,body.theme-changing textarea { transition:background-color .72s,color .72s,border-color .72s,box-shadow .72s; }
+@media (prefers-reduced-motion:reduce) { .assembly-piece { animation:none;opacity:1;transform:none; } body.theme-changing::after { animation-duration:.01ms; } }
+@media (max-width:760px) { #content-area { padding:18px; } .about-hero { grid-template-columns:140px 1fr; } .about-assembly { min-height:160px; } .assembly-mark { width:108px;height:108px; } .about-hero-copy { padding:20px; } .about-hero-copy h2 { font-size:19px; } }
+</style>
+</head>
+<body>
+<svg aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute;overflow:hidden">
+  <symbol id="ui-accounts" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19v-1.4a5.5 5.5 0 0 1 11 0V19z"/><path d="M16 5.3a3.2 3.2 0 0 1 0 6.1M17.4 14a4.8 4.8 0 0 1 3.1 4.5V19"/></symbol>
+  <symbol id="ui-bind" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5"/><path d="M7.2 16.8 5.5 18.5a4 4 0 0 1-5.7-5.7l4-4a4 4 0 0 1 5.7 0" transform="translate(2 0)"/><path d="M16.8 7.2 18.5 5.5a4 4 0 0 1 5.7 5.7l-4 4a4 4 0 0 1-5.7 0" transform="translate(-2 0)"/></symbol>
+  <symbol id="ui-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.3a2 2 0 0 0 1.4-3.4 1.6 1.6 0 0 1 1.1-2.8h1.6A3.6 3.6 0 0 0 21 11.2 8.5 8.5 0 0 0 12 3z"/><circle cx="7.7" cy="11" r=".8"/><circle cx="10.5" cy="7.2" r=".8"/><circle cx="15.1" cy="7.7" r=".8"/></symbol>
+  <symbol id="ui-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="m19.2 13.8 1.2 1-.1 1.6-1.4 1.4-1.6-.1-1-1.2-1.5.6-.3 1.6h-2l-.3-1.6-1.5-.6-1 1.2-1.6.1-1.4-1.4-.1-1.6 1.2-1-.6-1.5-1.6-.3v-2l1.6-.3.6-1.5-1.2-1-.1-1.6 1.4-1.4 1.6.1 1 1.2 1.5-.6.3-1.6h2l.3 1.6 1.5.6 1-1.2 1.6-.1 1.4 1.4.1 1.6-1.2 1 .6 1.5 1.6.3v2l-1.6.3z" transform="translate(-1.1 0) scale(.95)"/></symbol>
+  <symbol id="ui-file" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.8V8h4M8 12h8M8 16h8"/></symbol>
+  <symbol id="ui-package" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4.4 7.7 7.6 4.4 7.6-4.4M12 12v9M8 5.2l8 4.5"/></symbol>
+  <symbol id="ui-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></symbol>
+  <symbol id="ui-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></symbol>
+  <symbol id="ui-moon" viewBox="0 0 24 24"><path d="M20.5 15.2A8.7 8.7 0 0 1 8.8 3.5 8.8 8.8 0 1 0 20.5 15.2z"/></symbol>
+  <symbol id="ui-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  <symbol id="ui-chat" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5z"/><path d="M8 11h8M8 14h5"/></symbol>
+  <symbol id="ui-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 17 5-5 3.5 3.5 2.5-2.5 5 5"/></symbol>
+  <symbol id="ui-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></symbol>
+  <symbol id="ui-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="ui-import" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4"/><path d="M5 15v5h14v-5"/></symbol>
+  <symbol id="ui-export" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M5 15v5h14v-5"/></symbol>
+  <symbol id="ui-brain" viewBox="0 0 24 24"><path d="M12 5a3 3 0 0 0-5.7-1.3A3.5 3.5 0 0 0 4 10a3.5 3.5 0 0 0 1 6.2A3.8 3.8 0 0 0 12 18zM12 5a3 3 0 0 1 5.7-1.3A3.5 3.5 0 0 1 20 10a3.5 3.5 0 0 1-1 6.2A3.8 3.8 0 0 1 12 18zM12 5v15"/></symbol>
+  <symbol id="ui-tools" viewBox="0 0 24 24"><path d="M14.2 6.2a5.2 5.2 0 0 0-6.8 6.8L3 17.4A2.5 2.5 0 0 0 6.6 21l4.4-4.4a5.2 5.2 0 0 0 6.8-6.8l-3.1 3.1-3.5-3.5z"/><path d="m17 4 3 3"/></symbol>
+  <symbol id="ui-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+  <symbol id="ui-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="ui-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M7 6h.01M10 6h.01"/></symbol>
+  <symbol id="ui-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="ui-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="ui-empty-profiles" viewBox="0 0 180 120"><rect x="17" y="16" width="146" height="88" rx="10" fill="#f8fbfd" stroke="currentColor" stroke-width="2"/><path d="M17 34h146" stroke="currentColor" stroke-width="2"/><circle cx="29" cy="25" r="2" fill="#76a6c0"/><circle cx="37" cy="25" r="2" fill="#a9bfcd"/><rect x="34" y="47" width="48" height="43" rx="7" fill="#e5eff5"/><circle cx="58" cy="62" r="9" fill="#82a9bd"/><path d="M43 84c1.8-7 7-10 15-10s13.2 3 15 10" fill="#82a9bd"/><rect x="95" y="49" width="47" height="6" rx="3" fill="#afc4d0"/><rect x="95" y="62" width="38" height="5" rx="2.5" fill="#d1dee6"/><rect x="95" y="74" width="43" height="5" rx="2.5" fill="#d1dee6"/><rect x="95" y="86" width="25" height="5" rx="2.5" fill="#d1dee6"/></symbol>
+  <symbol id="ui-empty-binds" viewBox="0 0 180 120"><rect x="16" y="20" width="65" height="77" rx="8" fill="#f8fbfd" stroke="currentColor" stroke-width="2"/><path d="M16 39h65" stroke="currentColor" stroke-width="2"/><circle cx="27" cy="30" r="2" fill="#76a6c0"/><rect x="29" y="51" width="38" height="5" rx="2.5" fill="#a9bfcd"/><rect x="29" y="64" width="28" height="5" rx="2.5" fill="#d1dee6"/><rect x="29" y="77" width="33" height="5" rx="2.5" fill="#d1dee6"/><circle cx="116" cy="58" r="24" fill="#e5eff5" stroke="currentColor" stroke-width="2"/><path d="M109 58h14M116 51v14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M82 59h10m48 0h17M116 82v13" stroke="#91afc1" stroke-width="2" stroke-dasharray="3 4" stroke-linecap="round"/><rect x="138" y="86" width="25" height="17" rx="4" fill="#eef4f7" stroke="#91afc1" stroke-width="1.5"/></symbol>
+</svg>
+
+<!-- ===========================
+     MODAL
+     =========================== -->
+<div id="modal-overlay" data-af-on="click" data-af-self="1" data-af-action="closeModal">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+
+<!-- ===========================
+     MAIN APP
+     =========================== -->
+<div id="app">
+  <div id="bg-image-layer"></div>
+  <div id="titlebar">
+    <div id="logo">
+      <div id="logo-box"><svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><path class="brand-shield" d="M32 5 54 13v18c0 14-8.2 24.3-22 30C18.2 55.3 10 45 10 31V13z"/><g class="brand-tiles"><path d="m19 43 9-22h4l-9 22zM33 21h4l9 22h-4zM24 34h9v4h-9zM35 34h8v4h-8zM22 40h10v4H22zM35 40h9v4h-9z"/></g></svg></div>
+      ARTOFIX <span class="logo-accent">2.6</span>
+    </div>
+    <div id="winbtns">
+      <div class="winbtn" title="Свернуть" data-af-on="click" data-af-action="winMin">─</div>
+      <div class="winbtn" id="winbtn-max" title="Развернуть / восстановить" data-af-on="click" data-af-action="winMax">□</div>
+      <div class="winbtn" id="winbtn-close" title="Скрыть в трей" data-af-on="click" data-af-action="winHide">✕</div>
+    </div>
+  </div>
+
+  <div id="main-layout">
+    <nav id="sidebar">
+      <div class="nav-sep">Меню</div>
+      <button class="nav-btn is-active" data-tab="profiles" data-af-on="click" data-af-action="goTab" data-af-args='["profiles"]'><span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-accounts"/></svg></span>Аккаунты</button>
+      <button class="nav-btn"           data-tab="binds"    data-af-on="click" data-af-action="goTab" data-af-args='["binds"]'><span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-bind"/></svg></span>Бинды</button>
+      <div class="nav-sep">Система</div>
+      <button class="nav-btn"           data-tab="settings" data-af-on="click" data-af-action="goTab" data-af-args='["settings"]'><span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-palette"/></svg></span>Внешний вид</button>
+      <button class="nav-btn"           data-tab="config"   data-af-on="click" data-af-action="goTab" data-af-args='["config"]'><span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-settings"/></svg></span>Конфигурация</button>
+      <button class="nav-btn"           data-tab="logs"      data-af-on="click" data-af-action="goTab" data-af-args='["logs"]'><span class="nav-icon" id="logs-nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-file"/></svg></span>Логи</button>
+      <button class="nav-btn"           data-tab="diag"      data-af-on="click" data-af-action="goTab" data-af-args='["diag"]'><span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-tools"/></svg></span>Компоненты</button>
+      <button class="nav-btn"           data-tab="info"     data-af-on="click" data-af-action="goTab" data-af-args='["info"]'><span class="nav-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ui-info"/></svg></span>О программе</button>
+
+  </nav>
+
+    <main id="content-area"></main>
+  </div>
+
+  <div id="toasts"></div>
+</div>
+
+<!-- ===========================
+     PAGE TEMPLATES
+     =========================== -->
+
+<!-- HOME -->
+<!-- PROFILES -->
+<template id="tpl-profiles">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-accounts"/></svg></span> Аккаунты <div class="page-title-line"></div></div>
+  <div class="library-toolbar">
+    <div class="library-search">
+      <svg class="ui-icon" aria-hidden="true"><use href="#ui-search"/></svg>
+      <input class="af-input" id="profile-search" type="search" maxlength="128" placeholder="Поиск: имя, браузер, заметка, регион…" aria-label="Поиск по профилям" autocomplete="off" data-af-on="input" data-af-action="filterProfiles">
+    </div>
+    <div class="library-actions">
+      <button class="btn btn-secondary" type="button" data-af-on="click" data-af-action="importProfiles"><svg class="ui-icon" aria-hidden="true"><use href="#ui-import"/></svg>Импорт</button>
+      <button class="btn btn-secondary" type="button" data-af-on="click" data-af-action="exportProfiles"><svg class="ui-icon" aria-hidden="true"><use href="#ui-export"/></svg>Экспорт</button>
+    </div>
+  </div>
+  <div class="transfer-hint">Импорт не перезаписывает существующие профили. Экспорт сохраняет настройки и данные прокси, но не данные браузера.</div>
+  <div class="library-status" id="profiles-status" aria-live="polite"></div>
+  <div class="grid-auto" id="profiles-grid"></div>
+</div>
+</template>
+
+<!-- BINDS -->
+<template id="tpl-binds">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-bind"/></svg></span> Бинды <div class="page-title-line"></div></div>
+
+  <!-- Форма создания бинда -->
+  <div class="af-card" style="margin-bottom:14px">
+    <div class="section-title">Создать бинд</div>
+    <div class="grid-2" style="margin-bottom:0">
+      <div>
+        <label class="field-label">URL, схема приложения или путь к .exe / ярлыку</label>
+        <input class="af-input" id="bind-url" type="text" placeholder="https://… · steam://… · C:\Games\app.exe">
+        <label class="field-label">Имя профиля браузера</label>
+        <input class="af-input" id="bind-profile" type="text" placeholder="my_profile (для браузера)">
+      </div>
+      <div>
+        <label class="field-label">Браузер</label>
+        <select class="af-input" id="bind-browser">
+          <option value="chrome">Chrome</option>
+          <option value="msedge">Edge</option>
+          <option value="firefox">Firefox</option>
+          <option value="yandex">Яндекс</option>
+          <option value="app">— Приложение / ярлык —</option>
+        </select>
+        <label class="field-label">Название бинда</label>
+        <input class="af-input" id="bind-name" type="text" placeholder="Мой YouTube" style="margin-bottom:0">
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:12px">
+      <button class="btn btn-primary" data-af-on="click" data-af-action="addBind">＋ Добавить бинд</button>
+      <button class="btn btn-secondary" data-af-on="click" data-af-action="renderBinds">Обновить список</button>
+    </div>
+  </div>
+
+  <!-- Список сохранённых биндов -->
+  <div class="list-title-row">
+    <div class="section-title">Сохранённые бинды</div>
+    <div class="library-actions">
+      <button class="btn btn-secondary" type="button" data-af-on="click" data-af-action="importBinds"><svg class="ui-icon" aria-hidden="true"><use href="#ui-import"/></svg>Импорт</button>
+      <button class="btn btn-secondary" type="button" data-af-on="click" data-af-action="exportBinds"><svg class="ui-icon" aria-hidden="true"><use href="#ui-export"/></svg>Экспорт</button>
+    </div>
+  </div>
+  <div class="grid-auto" id="binds-grid"></div>
+
+</div>
+</template>
+
+<!-- SETTINGS -->
+<template id="tpl-settings">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-palette"/></svg></span> Внешний вид <div class="page-title-line"></div></div>
+
+  <div class="af-card" style="margin-bottom:14px">
+    <div class="section-title">Оформление</div>
+    <div class="theme-control">
+      <button class="theme-trigger" id="theme-trigger" type="button" aria-expanded="false" aria-controls="theme-panel" data-af-on="click" data-af-action="toggleThemePanel">
+        <span class="theme-swatch theme-swatch-light" id="theme-trigger-swatch"><svg class="ui-icon" aria-hidden="true"><use href="#ui-sun"/></svg></span>
+        <span class="theme-trigger-label"><strong>Тема интерфейса</strong><small id="theme-current-label">Светлая</small></span>
+        <span class="theme-chevron" aria-hidden="true"></span>
+      </button>
+      <div class="theme-panel" id="theme-panel">
+        <button class="theme-choice" id="theme-choice-light" type="button" data-af-on="click" data-af-action="setTheme" data-af-args='[""]'>
+          <span class="theme-swatch theme-swatch-light"><svg class="ui-icon" aria-hidden="true"><use href="#ui-sun"/></svg></span><span class="theme-choice-text">Светлая</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-check"/></svg>
+        </button>
+        <button class="theme-choice" id="theme-choice-dark" type="button" data-af-on="click" data-af-action="setTheme" data-af-args='["th-dark"]'>
+          <span class="theme-swatch theme-swatch-dark"><svg class="ui-icon" aria-hidden="true"><use href="#ui-moon"/></svg></span><span class="theme-choice-text">Тёмная</span><svg class="ui-icon" aria-hidden="true"><use href="#ui-check"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:14px">
+    <!-- Кастомные цвета -->
+    <div class="af-card">
+      <div class="section-title">Акцентные цвета</div>
+      <div class="color-row">
+        <label>Акцент 1</label>
+        <input type="color" id="color-accent"  value="#293532" data-af-on="input" data-af-action="previewColors">
+      </div>
+      <div class="color-row">
+        <label>Акцент 2</label>
+        <input type="color" id="color-accent2" value="#58645f" data-af-on="input" data-af-action="previewColors">
+      </div>
+      <div class="grid-2" style="margin-top:12px">
+        <button class="btn btn-primary" data-af-on="click" data-af-action="saveColors">Сохранить</button>
+        <button class="btn btn-danger"  data-af-on="click" data-af-action="resetColors">Сброс</button>
+      </div>
+    </div>
+
+    <!-- Интерфейс -->
+    <div class="af-card">
+      <div class="section-title">Интерфейс</div>
+      <div class="color-row">
+        <label>Масштаб интерфейса</label>
+        <span class="range-val" id="scale-display">1.0</span>
+      </div>
+      <div class="range-row" style="margin-top:6px">
+        <label></label>
+        <input type="range" id="ui-scale" min="0.8" max="1.3" step="0.1" value="1"
+               data-af-on="input" data-af-action="mirrorInput" data-af-args='["scale-display", "saveScale", true]'>
+      </div>
+    </div>
+  </div>
+
+  <!-- Окно: скругление и прозрачность -->
+  <div class="af-card" style="margin-bottom:14px">
+    <div class="section-title">Окно</div>
+    <div class="grid-2">
+      <div>
+        <div class="color-row">
+          <label>Скругление углов окна</label>
+          <span class="range-val"><span id="radius-display">12</span> px</span>
+        </div>
+        <div class="range-row" style="margin-top:6px">
+          <label></label>
+          <input type="range" id="win-radius" min="0" max="28" step="1" value="12"
+                 data-af-on="input" data-af-action="mirrorInput" data-af-args='["radius-display", "saveWin", false]'>
+        </div>
+      </div>
+      <div>
+        <div class="color-row">
+          <label>Прозрачность окна</label>
+          <span class="range-val"><span id="opacity-display">100</span>%</span>
+        </div>
+        <div class="range-row" style="margin-top:6px">
+          <label></label>
+          <input type="range" id="win-opacity" min="30" max="100" step="5" value="100"
+                 data-af-on="input" data-af-action="mirrorInput" data-af-args='["opacity-display", "saveWin", false]'>
+        </div>
+      </div>
+    </div>
+    <p style="font-size:10.5px;color:var(--tx3);line-height:1.6;margin-top:10px">Прозрачность применяется и к фоновому изображению.</p>
+  </div>
+
+  <!-- Фон: картинка -->
+  <div class="af-card" style="margin-bottom:14px">
+    <div class="section-title">Фон приложения — картинка</div>
+    <p style="font-size:10.5px;color:var(--tx2);line-height:1.6;margin-bottom:12px">Фоновое изображение отображается за окном программы.</p>
+    <div id="bg-preview" style="display:none;margin-bottom:12px;border-radius:12px;overflow:hidden;border:1px solid var(--card-br);height:120px;background-size:cover;background-position:center"></div>
+    <div class="grid-2">
+      <button class="btn btn-primary" data-af-on="click" data-af-action="pickBgImage"><svg class="ui-icon" aria-hidden="true"><use href="#ui-image"/></svg> Выбрать изображение</button>
+      <button class="btn btn-secondary" data-af-on="click" data-af-action="clearBgImage">Сбросить изображение</button>
+    </div>
+    <div id="bg-image-status" style="font-size:10.5px;color:var(--tx3);font-family:var(--mono);margin-top:9px;min-height:16px"></div>
+  </div>
+</div>
+</template>
+
+<!-- CONFIG -->
+<template id="tpl-config">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-settings"/></svg></span> Конфигурация <div class="page-title-line"></div></div>
+  <div class="grid-auto">
+
+    <div class="af-card">
+      <div class="section-title">User-Agent</div>
+      <label class="field-label">Пресеты</label>
+      <div class="grid-2" style="margin-bottom:10px">
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setUA" data-af-args="[&quot;chrome_win&quot;]">Chrome / Win10</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setUA" data-af-args="[&quot;chrome_mac&quot;]">Chrome / Mac</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setUA" data-af-args="[&quot;edge_win&quot;]">Edge / Win11</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setUA" data-af-args="[&quot;firefox_win&quot;]">Firefox / Win</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setUA" data-af-args="[&quot;safari_mac&quot;]">Safari / Mac</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setUA" data-af-args="[&quot;mobile_android&quot;]">Android Chrome</button>
+      </div>
+      <label class="field-label">Кастомный User-Agent</label>
+      <input class="af-input" id="cfg-ua" type="text" placeholder="Mozilla/5.0 ...">
+    </div>
+
+    <div class="af-card">
+      <div class="section-title">Разрешение экрана</div>
+      <label class="field-label">Пресеты</label>
+      <div class="grid-3" style="margin-bottom:10px">
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setRes" data-af-args="[&quot;1920,1080&quot;]">1920×1080</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setRes" data-af-args="[&quot;2560,1440&quot;]">2560×1440</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setRes" data-af-args="[&quot;1366,768&quot;]">1366×768</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setRes" data-af-args="[&quot;1280,720&quot;]">1280×720</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setRes" data-af-args="[&quot;1440,900&quot;]">1440×900</button>
+        <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setRes" data-af-args="[&quot;375,812&quot;]">375×812 · мобильный</button>
+      </div>
+      <label class="field-label">Кастомное (ширина,высота)</label>
+      <input class="af-input" id="cfg-res" type="text" placeholder="1920,1080">
+      <div class="grid-2" style="margin-top:4px">
+        <button class="btn btn-primary" data-af-on="click" data-af-action="saveConfig">Сохранить всё</button>
+        <button class="btn btn-secondary" data-af-on="click" data-af-action="loadConfig">Загрузить</button>
+      </div>
+    </div>
+
+    <div class="af-card" style="grid-column:1/-1">
+      <div class="section-title">Региональные параметры браузера</div>
+      <p style="font-size:11.5px;color:var(--tx2);margin-bottom:14px;line-height:1.7">
+        Язык и часовой пояс, используемые выбранным профилем браузера.
+      </p>
+      <div class="grid-2">
+        <div>
+          <label class="field-label">Временная зона</label>
+          <div class="grid-2" style="margin-bottom:9px">
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;timezone&quot;, &quot;Europe/Moscow&quot;]">Москва</button>
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;timezone&quot;, &quot;Europe/Kyiv&quot;]">Киев</button>
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;timezone&quot;, &quot;Europe/London&quot;]">Лондон</button>
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;timezone&quot;, &quot;America/New_York&quot;]">Нью-Йорк</button>
+          </div>
+          <input class="af-input" id="spoof-tz" type="text" placeholder="Europe/Moscow">
+        </div>
+        <div>
+          <label class="field-label">Язык браузера</label>
+          <div class="grid-2" style="margin-bottom:9px">
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;lang&quot;, &quot;ru-RU,ru&quot;]">Русский</button>
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;lang&quot;, &quot;en-US,en&quot;]">English US</button>
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;lang&quot;, &quot;uk-UA,uk&quot;]">Украинский</button>
+            <button class="btn btn-secondary" style="font-size:10px;padding:7px 4px" data-af-on="click" data-af-action="setSpoof" data-af-args="[&quot;lang&quot;, &quot;de-DE,de&quot;]">Deutsch</button>
+          </div>
+          <input class="af-input" id="spoof-lang" type="text" placeholder="ru-RU,ru">
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:6px">
+        <button class="btn btn-primary" data-af-on="click" data-af-action="saveSpoofConfig">Сохранить</button>
+        <button class="btn btn-secondary" data-af-on="click" data-af-action="loadSpoofConfig">Загрузить</button>
+      </div>
+    </div>
+
+    <!-- Fingerprint -->
+    <div class="af-card" style="grid-column:1/-1">
+      <div class="section-title">Fingerprint — параметры профиля браузера</div>
+      <p style="font-size:11.5px;color:var(--tx2);margin-bottom:14px;line-height:1.7">
+        Параметры профиля сохраняются между запусками браузера.
+      </p>
+      <div class="grid-2">
+        <div>
+          <div class="color-row">
+            <label style="font-size:11.5px;color:var(--tx);font-weight:600">WebGL-модель профиля</label>
+            <label class="toggle-sw"><input type="checkbox" id="fp-webgl" checked data-af-on="change" data-af-action="saveFpConfig"><span class="toggle-knob"></span></label>
+          </div>
+          <div class="color-row">
+            <label style="font-size:11.5px;color:var(--tx);font-weight:600">Платформа</label>
+            <label class="toggle-sw"><input type="checkbox" id="fp-platform" checked data-af-on="change" data-af-action="saveFpConfig"><span class="toggle-knob"></span></label>
+          </div>
+          <div class="color-row" style="border:none">
+            <label style="font-size:11.5px;color:var(--tx);font-weight:600">Шум Canvas</label>
+            <label class="toggle-sw"><input type="checkbox" id="fp-canvas" checked data-af-on="change" data-af-action="saveFpConfig"><span class="toggle-knob"></span></label>
+          </div>
+        </div>
+        <div>
+          <div class="color-row">
+            <label style="font-size:11.5px;color:var(--tx);font-weight:600">Переопределять экран</label>
+            <label class="toggle-sw"><input type="checkbox" id="fp-resolution" data-af-on="change" data-af-action="saveFpConfig"><span class="toggle-knob"></span></label>
+          </div>
+          <div class="color-row" style="border:none">
+            <label style="font-size:11.5px;color:var(--tx);font-weight:600">Переопределять User-Agent</label>
+            <label class="toggle-sw"><input type="checkbox" id="fp-ua" data-af-on="change" data-af-action="saveFpConfig"><span class="toggle-knob"></span></label>
+          </div>
+          <div style="margin-top:12px">
+            <label class="field-label">Профиль для превью / смены личности</label>
+            <select class="af-input" id="fp-profile" style="margin-bottom:9px" data-af-on="change" data-af-action="loadFpCountry"></select>
+            <label class="field-label">Страна и язык профиля</label>
+            <select class="af-input" id="fp-country" style="margin-bottom:6px" data-af-on="change" data-af-action="saveFpCountry">
+              <option value="">— авто (случайная связка) —</option>
+            </select>
+            <div id="fp-country-hint" style="font-size:9.5px;color:var(--tx2);line-height:1.5;margin-bottom:9px">
+              Выбор задаёт региональные параметры профиля браузера.
+            </div>
+            <div class="grid-2">
+              <button class="btn btn-glow" data-af-on="click" data-af-action="previewFingerprint">Предпросмотр</button>
+              <button class="btn btn-secondary" data-af-on="click" data-af-action="rerollFingerprint">Новый отпечаток</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="fp-preview" class="mono-box" style="display:none;margin-top:12px;font-size:10px;line-height:2;color:var(--tx2);max-height:300px"></div>
+    </div>
+
+  </div>
+</div>
+</template>
+
+<!-- LOGS -->
+<template id="tpl-logs">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-file"/></svg></span> Логи запусков <div class="page-title-line"></div></div>
+
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+    <select class="af-input" id="log-filter-browser" style="width:auto;padding:7px 11px;font-size:11px" data-af-on="change" data-af-action="renderLogs">
+      <option value="">Все браузеры</option>
+      <option value="chrome">Chrome</option>
+      <option value="msedge">Edge</option>
+      <option value="firefox">Firefox</option>
+      <option value="yandex">Яндекс</option>
+    </select>
+    <select class="af-input" id="log-filter-level" style="width:auto;padding:7px 11px;font-size:11px" data-af-on="change" data-af-action="renderLogs">
+      <option value="">Все сообщения</option>
+      <option value="error">Только ошибки</option>
+      <option value="engine">Только engine</option>
+    </select>
+    <button class="btn btn-secondary" style="padding:7px 14px;font-size:10.5px;margin-left:auto" data-af-on="click" data-af-action="clearLogs">Очистить</button>
+    <button class="btn btn-secondary" style="padding:7px 14px;font-size:10.5px" data-af-on="click" data-af-action="renderLogs">Обновить</button>
+  </div>
+
+  <div class="af-card" style="padding:0;overflow:hidden">
+    <div id="logs-wrap" class="log-view">
+      <div style="color:var(--tx3)">Нет записей. Запусти браузер — здесь появятся логи.</div>
+    </div>
+  </div>
+</div>
+</template>
+
+<!-- КЛАССИКА (консоль) -->
+<!-- DIAG / КОМПОНЕНТЫ -->
+<template id="tpl-diag">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-tools"/></svg></span> Компоненты <div class="page-title-line"></div></div>
+
+  <!-- Список компонентов -->
+  <div class="af-card" style="margin-bottom:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+      <div style="font-size:13px;font-weight:700;color:var(--tx)">Статус компонентов</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary" style="padding:7px 14px;font-size:10.5px" data-af-on="click" data-af-action="diagCheck" id="diag-check-btn">Проверить</button>
+        <button class="btn btn-primary" style="padding:7px 14px;font-size:10.5px" data-af-on="click" data-af-action="diagInstallAll" id="diag-install-btn" disabled>Установить всё</button>
+      </div>
+    </div>
+    <div id="diag-list" style="display:flex;flex-direction:column;gap:6px">
+      <div class="diag-row-placeholder">Нажми «Проверить» для сканирования</div>
+    </div>
+  </div>
+
+  <!-- Лог -->
+  <div class="af-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div style="font-size:11px;font-weight:700;color:var(--tx2);letter-spacing:.8px">ЛОГ УСТАНОВКИ</div>
+      <button data-af-on="click" data-af-action="clearDiagLog" style="background:none;border:none;color:var(--tx3);cursor:pointer;font-size:10.5px;font-weight:600">очистить</button>
+    </div>
+    <div id="diag-log" class="mono-box" style="min-height:180px;max-height:300px">
+      <span style="color:var(--tx3)">Здесь будет лог установки</span>
+    </div>
+  </div>
+
+  <!-- Прогресс -->
+  <div id="diag-progress-wrap" style="display:none;margin-top:12px">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+      <span id="diag-progress-label" style="font-size:10.5px;font-family:var(--mono);color:var(--tx2)"></span>
+      <span id="diag-progress-pct" style="font-size:10.5px;font-family:var(--mono);color:var(--ac-readable);font-weight:700">0%</span>
+    </div>
+    <div class="progress-track">
+      <div id="diag-progress-bar" class="progress-fill"></div>
+    </div>
+  </div>
+</div>
+</template>
+
+<!-- CHEBURNET PROTECTION -->
+<!-- ZAPRET UPDATE -->
+<!-- INFO -->
+<template id="tpl-info">
+<div class="tab-page">
+  <div class="page-title"><span class="page-title-accent"><svg class="ui-icon" aria-hidden="true"><use href="#ui-info"/></svg></span> Информация <div class="page-title-line"></div></div>
+  <section class="about-hero af-card" aria-label="Artofix 2.6">
+    <div class="about-assembly" aria-hidden="true">
+      <svg class="assembly-mark" viewBox="0 0 64 64">
+        <path class="assembly-shield" d="M32 5 54 13v18c0 14-8.2 24.3-22 30C18.2 55.3 10 45 10 31V13z"/>
+        <path class="assembly-piece piece-a1" d="m19 43 9-22h4l-9 22z"/>
+        <path class="assembly-piece piece-a2" d="M33 21h4l9 22h-4z"/>
+        <path class="assembly-piece piece-a3" d="M24 34h9v4h-9z"/>
+        <path class="assembly-piece piece-a4" d="M35 34h8v4h-8z"/>
+        <path class="assembly-piece piece-a5" d="M22 40h10v4H22z"/>
+        <path class="assembly-piece piece-a6" d="M35 40h9v4h-9z"/>
+      </svg>
+    </div>
+    <div class="about-hero-copy">
+      <div class="about-kicker">ARTOFIX <span>2.6.0</span></div>
+      <h2>Профили браузера</h2>
+      <div class="about-meta"><span>Electron</span><i></i><span>Windows</span></div>
+    </div>
+  </section>
+  <div class="grid-auto">
+    <div class="af-card">
+      <div class="section-title">Сведения</div>
+      <div class="data-row"><span class="data-label">Версия</span><span class="data-value">2.6.0</span></div>
+      <div class="data-row"><span class="data-label">Платформа</span><span class="data-value">Electron</span></div>
+    </div>
+    <div class="af-card">
+      <div class="section-title">Браузеры</div>
+      <div class="data-row"><span class="data-label">Chrome</span><span class="data-value" style="color:var(--grn)">✓</span></div>
+      <div class="data-row"><span class="data-label">Edge</span><span class="data-value" style="color:var(--grn)">✓</span></div>
+      <div class="data-row"><span class="data-label">Firefox</span><span class="data-value" style="color:var(--grn)">✓</span></div>
+      <div class="data-row"><span class="data-label">Yandex</span><span class="data-value" style="color:var(--grn)">✓</span></div>
+    </div>
+    <div class="af-card" style="grid-column:1/-1">
+      <div class="section-title">Важно</div>
+      <p class="about-message">Данная программа я уверен имеет ошибки, также если вы не скачали с официального сайта или гитхаба, то я не могу утверждать за безопасность вашего пк, также прошу заметить что программа имеет недоработки, так что пишите мне в личные сообщения в тг или же через мой сайт:3</p>
+    </div>
+  </div>
+</div>
+</template>
+
+<!-- ===========================
+     JAVASCRIPT
+     =========================== -->
+<script src="app.js" defer></script>
+</body>
+</html>

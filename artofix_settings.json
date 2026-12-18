@@ -1,0 +1,21 @@
+{
+  "theme": "",
+  "colors": {
+    "ac": "#ffffff",
+    "ac2": "#000000",
+    "op": "0.7"
+  },
+  "fxParticles": "stars",
+  "fxSpeed": "1.8",
+  "fxScanlines": "on",
+  "fxFont": "Rajdhani",
+  "glowIntensity": "100",
+  "uiScale": "0.9",
+  "fingerprint": {
+    "webgl": true,
+    "platform": true,
+    "canvas": true,
+    "resolution": false,
+    "ua": false
+  }
+}
